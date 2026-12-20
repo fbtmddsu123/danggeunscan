@@ -1,0 +1,52 @@
+{
+  "id": "./",
+  "name": "당근시세스캔 — 중고 시세 3초 계산 & 판매글 생성",
+  "short_name": "당근시세스캔",
+  "description": "안 쓰는 물건 사진이나 당근·번개장터 매물 캡처 한 장으로 적정 중고가와 팔리는 판매글을 3초 만에 만들어 주는 웹앱",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "theme_color": "#0d0b09",
+  "background_color": "#0d0b09",
+  "categories": ["shopping", "utilities", "lifestyle"],
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "중고 물건 스캔",
+      "short_name": "스캔",
+      "description": "카메라로 물건을 찍어 중고 시세 계산",
+      "url": "./",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

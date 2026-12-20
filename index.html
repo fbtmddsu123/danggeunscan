@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>당근시세스캔 — 중고 시세 3초 계산 &amp; 판매글 자동 생성</title>
+  <meta name="description" content="안 쓰는 물건 사진이나 당근·번개장터 매물 캡처 한 장으로 적정 중고가 3단계(빠른 판매가·제값가·네고 방어 상한가)를 계산하고 판매글까지 3초 만에 만들어 주는 앱">
+  <meta name="theme-color" content="#0e0c0a">
+  <meta name="color-scheme" content="dark light">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="당근시세스캔">
+  <meta name="format-detection" content="telephone=no">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="당근시세스캔 — 중고 시세 3초 계산 &amp; 판매글 생성">
+  <meta property="og:description" content="물건 사진 한 장이면 적정 중고가와 팔리는 판매글이 3초 만에 나와요.">
+  <meta property="og:site_name" content="DanggeunScan">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script>
+    /* 관리자(내 전용) 모드 판별 — 첫 페인트 전에 적용해 관리자 UI가 깜빡이지 않게 함
+       ?admin=1 → 이 브라우저에 관리자 모드 저장 / ?admin=0 → 해제 */
+    (function () {
+      var admin = false;
+      try {
+        var q = null;
+        try { q = new URLSearchParams(location.search).get('admin'); } catch (e) { q = null; }
+        var store = null;
+        try { store = window.localStorage; } catch (e) { store = null; }
+        if (store) {
+          if (q === '1') store.setItem('danggeunscan.admin', '1');
+          else if (q === '0') store.removeItem('danggeunscan.admin');
+          admin = store.getItem('danggeunscan.admin') === '1';
+        } else {
+          admin = (q === '1');
+        }
+      } catch (e) {
+        admin = false;
+      }
+      document.documentElement.setAttribute('data-mode', admin ? 'admin' : 'customer');
+    })();
+  </script>
+</head>
+<body>
+  <div class="app">
+
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand-mark" src="./icon.svg" alt="" width="30" height="30">
+        <div class="brand-text">
+          <strong>당근시세스캔</strong>
+          <span>Danggeun Scan</span>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <span class="admin-chip" id="adminChip" hidden>관리자 모드</span>
+        <button class="icon-btn" id="btnAdmin" type="button" aria-label="관리자 모드 열기" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.9 19.3a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.94a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 8.96 4.6h.04A1.7 1.7 0 0 0 10.03 3V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.04a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15Z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- 공유 링크(?p=...)로 들어온 방문자에게 보이는 시세 결과 카드 -->
+    <section class="promo-card" id="promoCard" hidden>
+      <div class="promo-head">
+        <span class="promo-tag">공유된 중고 시세</span>
+        <button class="promo-x" id="btnPromoClose" type="button" aria-label="공유 카드 접기">×</button>
+      </div>
+      <h2 id="promoName">물건</h2>
+      <p class="promo-price" id="promoPrice" hidden></p>
+      <p class="promo-meta" id="promoMeta" hidden></p>
+      <p class="promo-note" id="promoNote" hidden></p>
+      <a class="btn btn-coupang" id="promoBuy" href="#" target="_blank" rel="sponsored nofollow noopener">쿠팡에서 새 제품 최저가 보기</a>
+      <p class="affiliate">이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>
+    </section>
+
+    <main class="main">
+
+      <!-- ① 스캔 -->
+      <section class="panel scan-panel" id="scanPanel">
+        <div class="panel-head">
+          <h1>찍으면 중고 시세 3초 끝</h1>
+          <p>안 쓰는 물건 사진이나 당근·번개장터 매물 캡처를 올리면 모델명·상태 등급·예상 신품가까지 읽어 적정 중고가와 판매글을 만들어요.</p>
+        </div>
+
+        <div class="scan-actions">
+          <button class="btn btn-scan" id="btnCamera" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h2.2l1.3-2h9l1.3 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="14" r="3.4"/></svg>
+            카메라로 찍기
+          </button>
+          <button class="btn btn-ghost" id="btnAlbum" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="m4 18 5.5-5.5L14 17l3-3 3 3"/></svg>
+            사진·캡처 선택
+          </button>
+        </div>
+        <p class="scan-caption">실물 사진 · 당근/번개장터 매물 캡처 · 상품 박스 라벨 모두 OK</p>
+
+        <input type="file" id="fileCamera" accept="image/*" capture="environment" hidden>
+        <input type="file" id="fileAlbum" accept="image/*" hidden>
+
+        <button class="direct-entry" id="btnDirect" type="button">
+          <span class="direct-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+          </span>
+          <span class="direct-text"><b>직접 입력으로 시작</b><small>모델명·신품가만 넣어도 바로 계산돼요</small></span>
+          <span class="direct-arrow" aria-hidden="true">→</span>
+        </button>
+
+        <div class="samples">
+          <span class="samples-label">샘플로 해보기</span>
+          <div class="chips" id="sampleChips">
+            <button class="chip" type="button" data-sample="airpods">에어팟 프로 2</button>
+            <button class="chip" type="button" data-sample="airwrap">다이슨 에어랩</button>
+            <button class="chip" type="button" data-sample="switch">닌텐도 스위치 OLED</button>
+            <button class="chip" type="button" data-sample="ipad">아이패드 10세대</button>
+          </div>
+        </div>
+
+        <p class="scan-status" id="scanStatus" role="status" aria-live="polite" hidden></p>
+      </section>
+
+      <!-- ② 물건 정보 + 시세 결과 -->
+      <section class="result" id="resultSection">
+
+        <article class="panel info-panel" id="infoPanel">
+          <div class="panel-title-row">
+            <h2 class="panel-title">물건 정보</h2>
+            <span class="grade-pill" id="gradePill">A급</span>
+          </div>
+
+          <p class="ai-note" id="aiNote" hidden></p>
+
+          <div class="fields">
+            <label class="field">
+              <span class="field-label">모델명</span>
+              <input id="modelInput" type="text" maxlength="60" placeholder="예) 에어팟 프로 2 (USB-C)" autocomplete="off">
+            </label>
+            <div class="field-row">
+              <label class="field">
+                <span class="field-label">브랜드</span>
+                <input id="brandInput" type="text" maxlength="30" placeholder="예) Apple" autocomplete="off">
+              </label>
+              <label class="field">
+                <span class="field-label">카테고리</span>
+                <select id="categorySelect">
+                  <option value="digital">디지털·가전</option>
+                  <option value="fashion">패션·잡화</option>
+                  <option value="living">생활용품</option>
+                  <option value="furniture">가구</option>
+                  <option value="sports">스포츠·레저</option>
+                  <option value="kids">유아·아동</option>
+                  <option value="other">기타</option>
+                </select>
+              </label>
+            </div>
+            <label class="field">
+              <span class="field-label">신품가 (정가 · 네이버 최저가 · 구매가)</span>
+              <span class="input-unit">
+                <input id="retailInput" type="number" inputmode="numeric" min="0" step="1000" placeholder="예) 359000">
+                <em>원</em>
+              </span>
+            </label>
+
+            <div class="field">
+              <span class="field-label">외관 상태 등급</span>
+              <div class="seg seg-4" id="gradeGroup" role="group" aria-label="외관 상태 등급">
+                <button class="seg-btn" type="button" data-grade="S" aria-pressed="false">S<small>미개봉급</small></button>
+                <button class="seg-btn" type="button" data-grade="A" aria-pressed="true">A<small>깨끗함</small></button>
+                <button class="seg-btn" type="button" data-grade="B" aria-pressed="false">B<small>사용감</small></button>
+                <button class="seg-btn" type="button" data-grade="C" aria-pressed="false">C<small>하자·많이</small></button>
+              </div>
+              <p class="field-hint" id="gradeDesc">사용감이 적고 스크래치가 거의 없는 상태</p>
+            </div>
+
+            <div class="field-row">
+              <label class="field">
+                <span class="field-label">사용 기간</span>
+                <select id="usageSelect">
+                  <option value="new">0~6개월</option>
+                  <option value="m6">6~12개월</option>
+                  <option value="y1" selected>1~2년</option>
+                  <option value="y2">2~3년</option>
+                  <option value="old">3년 이상</option>
+                </select>
+              </label>
+              <label class="field">
+                <span class="field-label">카테고리 태그</span>
+                <span class="input-unit readonly-unit" id="categoryTagBox">
+                  <input id="categoryTagRead" type="text" value="#가전 #디지털" readonly tabindex="-1" aria-label="카테고리 해시태그">
+                </span>
+              </label>
+            </div>
+
+            <label class="field">
+              <span class="field-label">특이사항 · 하자 · 구성품 메모</span>
+              <textarea id="flawInput" rows="2" maxlength="160" placeholder="예) 왼쪽 유닛 미세 스크래치, 박스·케이스 포함"></textarea>
+            </label>
+          </div>
+        </article>
+
+        <!-- ③ 적정 중고가 3단계 -->
+        <article class="panel price-panel" id="priceCard">
+          <div class="panel-title-row">
+            <h2 class="panel-title">적정 중고 시세</h2>
+            <span class="dep-badge" id="depreciationBadge" hidden>감가율 —</span>
+          </div>
+
+          <p class="price-empty" id="priceEmpty">신품가를 넣으면 3단계 중고가를 바로 계산해 드려요.</p>
+
+          <div class="price-grid" id="priceGrid">
+            <div class="price-box price-fast" id="boxFast">
+              <span class="price-name">빠른 판매가</span>
+              <strong class="price-val" id="priceFast">—</strong>
+              <span class="price-sub">급처 · 1~2일 내 판매</span>
+            </div>
+            <div class="price-box price-fair" id="boxFair">
+              <span class="price-name">제값가 <em>적정가</em></span>
+              <strong class="price-val" id="priceFair">—</strong>
+              <span class="price-sub">1~2주 내 판매</span>
+            </div>
+            <div class="price-box price-high" id="boxHigh">
+              <span class="price-name">네고 방어 상한가</span>
+              <strong class="price-val" id="priceHigh">—</strong>
+              <span class="price-sub">부르는 가격 · 협의 여지</span>
+            </div>
+          </div>
+
+          <p class="price-breakdown" id="priceBreakdown" hidden></p>
+
+          <div class="inversion-warn" id="inversionWarn" hidden role="alert">
+            <strong class="inv-title">⚠ 신품 역전 주의 · 쿠팡 새 제품 가격 확인 권장</strong>
+            <p class="inv-text" id="inversionText"></p>
+          </div>
+
+          <div class="quick-links">
+            <a class="quick-link quick-coupang" id="linkCoupang" href="#" target="_blank" rel="sponsored nofollow noopener">쿠팡 새 제품 최저가</a>
+            <a class="quick-link quick-naver" id="linkNaver" href="#" target="_blank" rel="noopener nofollow">네이버 최저가</a>
+          </div>
+          <p class="affiliate">이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>
+        </article>
+
+        <!-- ④ 판매글 생성 -->
+        <article class="panel listing-panel" id="listingCard">
+          <div class="panel-title-row">
+            <h2 class="panel-title">당근·번개장터 판매글 3초 생성</h2>
+          </div>
+
+          <div class="fields">
+            <div class="field">
+              <span class="field-label">구성품 (있는 것만 체크)</span>
+              <div class="parts" id="partsGroup">
+                <label class="part-chip"><input type="checkbox" name="part" value="box" data-part="box"><span>박스</span></label>
+                <label class="part-chip"><input type="checkbox" name="part" value="charger" data-part="charger"><span>충전기·케이블</span></label>
+                <label class="part-chip"><input type="checkbox" name="part" value="case" data-part="case"><span>케이스/파우치</span></label>
+                <label class="part-chip"><input type="checkbox" name="part" value="manual" data-part="manual"><span>설명서·보증서</span></label>
+                <label class="part-chip"><input type="checkbox" name="part" value="receipt" data-part="receipt"><span>정품 영수증</span></label>
+              </div>
+            </div>
+
+            <div class="field">
+              <span class="field-label">거래 방식</span>
+              <div class="seg seg-3" id="tradeGroup" role="group" aria-label="거래 방식">
+                <button class="seg-btn" type="button" data-trade="direct" aria-pressed="false">직거래</button>
+                <button class="seg-btn" type="button" data-trade="shipping" aria-pressed="false">택배</button>
+                <button class="seg-btn" type="button" data-trade="both" aria-pressed="true">직거래·택배</button>
+              </div>
+            </div>
+
+            <div class="field-row">
+              <label class="field">
+                <span class="field-label">판매가 기준</span>
+                <select id="listingPriceSelect">
+                  <option value="fair" selected>제값가 (적정가)</option>
+                  <option value="high">네고 방어 상한가</option>
+                  <option value="fast">빠른 판매가 (급처)</option>
+                  <option value="custom">직접 입력</option>
+                </select>
+              </label>
+              <label class="field" id="listingCustomWrap" hidden>
+                <span class="field-label">직접 입력 가격</span>
+                <span class="input-unit">
+                  <input id="listingPriceCustom" type="number" inputmode="numeric" min="0" step="1000" placeholder="180000">
+                  <em>원</em>
+                </span>
+              </label>
+            </div>
+
+            <div class="field">
+              <span class="field-label">말투 선택</span>
+              <div class="seg seg-3" id="toneGroup" role="group" aria-label="판매글 말투">
+                <button class="seg-btn" type="button" data-tone="formal" aria-pressed="true">친절 정중체</button>
+                <button class="seg-btn" type="button" data-tone="cool" aria-pressed="false">쿨한 직거래체</button>
+                <button class="seg-btn" type="button" data-tone="spec" aria-pressed="false">스펙 강조체</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="listing-output" id="listingOutput">
+            <div class="lo-block">
+              <div class="lo-head">
+                <span class="lo-label">제목</span>
+                <span class="lo-count" id="titleCount">0/40</span>
+                <button class="lo-copy" id="btnCopyTitle" type="button">제목 복사</button>
+              </div>
+              <p class="lo-title" id="listingTitle">모델명을 넣으면 판매글 제목이 여기에 나와요.</p>
+            </div>
+            <div class="lo-block">
+              <div class="lo-head">
+                <span class="lo-label">본문</span>
+                <button class="lo-copy" id="btnCopyBody" type="button">본문 복사</button>
+              </div>
+              <pre class="lo-body" id="listingBody">물건 정보를 채우면 당근·번개장터에 바로 붙일 수 있는 본문이 만들어져요.</pre>
+            </div>
+            <div class="lo-block">
+              <div class="lo-head">
+                <span class="lo-label">해시태그</span>
+                <button class="lo-copy" id="btnCopyTags" type="button">태그 복사</button>
+              </div>
+              <p class="lo-tags" id="listingTags">#당근마켓 #번개장터 #중고거래</p>
+            </div>
+            <div class="listing-actions">
+              <button class="btn btn-primary" id="btnCopyAll" type="button">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
+                제목+본문+태그 전체 복사
+              </button>
+              <button class="btn btn-ghost btn-mini" id="btnGenerateListing" type="button">새로 만들기</button>
+            </div>
+          </div>
+        </article>
+
+        <!-- ⑤ 택배 포장용품 (수익화) -->
+        <section class="panel pack-panel">
+          <h2 class="panel-title">택배로 보낼 땐 포장용품 챙기기</h2>
+          <p class="panel-desc">중고 거래 택배 발송에 필요한 <b>에어캡(뽁뽁이)·택배박스</b>를 쿠팡에서 바로 찾아볼 수 있어요.</p>
+          <div class="pack-links">
+            <a class="pack-link" id="linkPackBubble" href="#" target="_blank" rel="sponsored nofollow noopener">
+              <span class="pack-emoji" aria-hidden="true">🫧</span><b>에어캡·뽁뽁이</b><small>쿠팡에서 보기 →</small>
+            </a>
+            <a class="pack-link" id="linkPackBox" href="#" target="_blank" rel="sponsored nofollow noopener">
+              <span class="pack-emoji" aria-hidden="true">📦</span><b>택배 박스</b><small>쿠팡에서 보기 →</small>
+            </a>
+            <a class="pack-link" id="linkPackTape" href="#" target="_blank" rel="sponsored nofollow noopener">
+              <span class="pack-emoji" aria-hidden="true">📎</span><b>포장 테이프</b><small>쿠팡에서 보기 →</small>
+            </a>
+          </div>
+          <p class="affiliate">이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>
+        </section>
+
+        <!-- 관리자 전용 -->
+        <section class="panel admin-panel" id="adminPanel" hidden>
+          <div class="admin-head">
+            <h2 class="panel-title">관리자 도구</h2>
+            <button class="btn btn-mini btn-ghost" id="btnAdminExit" type="button">관리자 모드 끄기</button>
+          </div>
+
+          <div class="admin-block">
+            <h3>시세 결과 공유 링크 만들기</h3>
+            <p class="admin-hint">모델명과 적정가를 넣으면, 방문자에게 <b>중고 시세 카드</b>와 <b>쿠팡 새 제품 최저가 버튼</b>이 보이는 공유 링크(<code>?p=...</code>)가 만들어져요. 파트너스에서 복사한 <code>link.coupang.com</code> 간편링크가 있으면 넣어 주세요.</p>
+            <label class="field">
+              <span class="field-label">모델명</span>
+              <input id="adminName" type="text" maxlength="60" placeholder="에어팟 프로 2 (USB-C)">
+            </label>
+            <div class="field-row">
+              <label class="field">
+                <span class="field-label">적정가 (선택)</span>
+                <span class="input-unit">
+                  <input id="adminPrice" type="number" inputmode="numeric" min="0" step="1000" placeholder="183000">
+                  <em>원</em>
+                </span>
+              </label>
+              <label class="field">
+                <span class="field-label">파트너스 ID</span>
+                <input id="adminPartner" type="text" value="AF1719979" maxlength="20">
+              </label>
+            </div>
+            <div class="field-row">
+              <label class="field">
+                <span class="field-label">신품가 (선택)</span>
+                <span class="input-unit">
+                  <input id="adminRetail" type="number" inputmode="numeric" min="0" step="1000" placeholder="359000">
+                  <em>원</em>
+                </span>
+              </label>
+              <label class="field">
+                <span class="field-label">상태 등급 (선택)</span>
+                <select id="adminGrade">
+                  <option value="">표시 안 함</option>
+                  <option value="S">S급</option>
+                  <option value="A">A급</option>
+                  <option value="B">B급</option>
+                  <option value="C">C급</option>
+                </select>
+              </label>
+            </div>
+            <label class="field">
+              <span class="field-label">간편링크 (link.coupang.com, 선택)</span>
+              <input id="adminLink" type="text" inputmode="url" placeholder="https://link.coupang.com/a/...">
+            </label>
+            <label class="field">
+              <span class="field-label">메모 (선택, 방문자에게 보임)</span>
+              <input id="adminNote" type="text" maxlength="70" placeholder="상태 좋은 매물, 시세는 기간마다 달라요">
+            </label>
+            <div class="admin-actions">
+              <button class="btn btn-primary" id="btnMakeShare" type="button">공유 링크 만들기</button>
+              <button class="btn btn-ghost btn-mini" id="btnCopyShare" type="button" hidden>복사</button>
+            </div>
+            <output class="share-out" id="shareOut" hidden></output>
+            <p class="admin-hint" id="shareWarn" hidden>간편링크는 <b>https://link.coupang.com/…</b> 주소만 넣을 수 있어요.</p>
+          </div>
+
+          <div class="admin-block">
+            <h3>AI 분석 상태</h3>
+            <p class="admin-hint">Gemini 무료 한도를 아끼려고 IP당 분당 6회·시간당 40회 제한과 같은 사진 캐시(24시간)를 걸어 뒀어요. 하루 전체 400회를 넘으면 자동으로 쉬어요.</p>
+            <div class="admin-actions">
+              <button class="btn btn-ghost btn-mini" id="btnAiCheck" type="button">연결 확인</button>
+              <span class="ai-state" id="aiState">확인 전</span>
+            </div>
+          </div>
+
+          <div class="admin-block">
+            <h3>공개 화면 점검</h3>
+            <p class="admin-hint">일반 방문자(<code>/</code>)에게는 이 관리자 도구와 공유 링크 생성기가 보이지 않습니다. <code>?admin=1</code>로만 열려요.</p>
+          </div>
+        </section>
+
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>시세 = 신품가 × 상태 등급 계수 × 사용 기간 계수로 계산한 <b>참고용 추정치</b>예요. 실제 거래가는 구성품·시점·지역에 따라 달라요.</p>
+      <p class="footer-dim">이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>
+    </footer>
+  </div>
+
+  <!-- 카메라 오버레이 -->
+  <div class="camera-overlay" id="cameraOverlay" hidden>
+    <div class="camera-top">
+      <button class="cam-btn" id="btnCamClose" type="button" aria-label="카메라 닫기">×</button>
+      <span class="cam-title">물건이나 매물 캡처를 프레임 안에 맞춰 주세요</span>
+      <button class="cam-btn" id="btnCamSwitch" type="button" aria-label="전면·후면 카메라 전환">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9a8 8 0 0 1 13.7-3.3L20 8"/><path d="M20 4v4h-4"/><path d="M20 15a8 8 0 0 1-13.7 3.3L4 16"/><path d="M4 20v-4h4"/></svg>
+      </button>
+    </div>
+    <video id="camVideo" playsinline muted autoplay></video>
+    <div class="cam-frame" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+    <div class="camera-bottom">
+      <button class="shutter" id="btnShutter" type="button" aria-label="사진 찍기"><span></span></button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="당근시세스캔 아이콘">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2a1a0f"/>
+      <stop offset="0.55" stop-color="#15100c"/>
+      <stop offset="1" stop-color="#0d0b09"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.18" cy="0.12" r="0.8">
+      <stop offset="0" stop-color="#ff8a3d" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#ff8a3d" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="0.9" cy="0.95" r="0.7">
+      <stop offset="0" stop-color="#5fe0a0" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#5fe0a0" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="carrot" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffb056"/>
+      <stop offset="0.55" stop-color="#ff8a3d"/>
+      <stop offset="1" stop-color="#e85d10"/>
+    </linearGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8ef08f"/>
+      <stop offset="1" stop-color="#3fbf7f"/>
+    </linearGradient>
+    <linearGradient id="coin" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff3c4"/>
+      <stop offset="1" stop-color="#ffcf5c"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+  <rect width="512" height="512" rx="116" fill="url(#glow)"/>
+  <rect width="512" height="512" rx="116" fill="url(#glow2)"/>
+
+  <g id="art">
+    <!-- 잎 -->
+    <g fill="url(#leaf)">
+      <path d="M256 182 C238 140 206 104 176 92 C186 132 214 168 240 190 Z"/>
+      <path d="M262 184 C266 138 290 94 324 74 C320 120 296 164 274 192 Z"/>
+      <path d="M274 190 C304 166 344 152 380 156 C356 186 318 204 282 206 Z"/>
+    </g>
+
+    <!-- 당근 몸통 -->
+    <path d="M176 196 Q256 158 336 196 Q332 292 262 428 Q256 438 250 428 Q180 292 176 196 Z" fill="url(#carrot)"/>
+    <!-- 당근 결 -->
+    <g fill="none" stroke="#c94f0a" stroke-opacity="0.45" stroke-width="10" stroke-linecap="round">
+      <path d="M206 232 Q238 246 262 244"/>
+      <path d="M298 270 Q276 280 250 278"/>
+      <path d="M224 310 Q246 322 268 320"/>
+      <path d="M248 354 Q258 360 268 356"/>
+    </g>
+    <!-- 윤기 -->
+    <path d="M206 208 Q226 196 250 194" fill="none" stroke="#ffe0bd" stroke-opacity="0.55" stroke-width="12" stroke-linecap="round"/>
+
+    <!-- 시세 코인 -->
+    <g transform="translate(356 356)">
+      <circle r="78" fill="#1b140f" stroke="#ffcf5c" stroke-width="8"/>
+      <circle r="62" fill="url(#coin)"/>
+      <text x="0" y="24" text-anchor="middle" font-family="Liberation Sans, Inter, 'Helvetica Neue', Arial, sans-serif" font-size="72" font-weight="700" fill="#2a1404">₩</text>
+    </g>
+  </g>
+</svg>
